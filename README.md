@@ -1,4 +1,4 @@
-# La quête du frigo
+# Food Tracker
 
 Liste de courses, repas de la semaine et recettes, sur téléphone et ordinateur. Chaque personne a son compte et ses propres données.
 

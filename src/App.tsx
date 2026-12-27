@@ -51,7 +51,7 @@ export default function App({ uid }: { uid: string }) {
   return (
     <>
       <header className="bg-sky pt-[env(safe-area-inset-top,0px)] text-sky-ink">
-        <Hero title="La quête du frigo" small={tab !== "accueil" || !!ui.quiz} />
+        <Hero title="Food Tracker" small={tab !== "accueil" || !!ui.quiz} />
         <div className="lg:bg-(--nav) lg:text-white">
           <div className="mx-auto flex max-w-[1000px] items-center gap-4 px-4 lg:py-2">
             <nav aria-label="Sections" className={cn("fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 bg-(--nav) p-2 pb-[calc(8px+env(safe-area-inset-bottom,0px))] text-white lg:static", ui.quiz && "max-lg:hidden", "lg:flex lg:flex-1 lg:gap-2 lg:bg-transparent lg:p-0")}>

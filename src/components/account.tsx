@@ -53,7 +53,7 @@ export function Login() {
   }
   return (
     <>
-      <header className="bg-sky pt-[env(safe-area-inset-top,0px)] text-sky-ink"><Hero title="La quête du frigo" /></header>
+      <header className="bg-sky pt-[env(safe-area-inset-top,0px)] text-sky-ink"><Hero title="Food Tracker" /></header>
       <main className="mx-auto max-w-[460px] px-4 py-8">
         <h2 className="mb-5 font-pixel text-[clamp(38px,10vw,48px)] leading-none font-normal">{TITLE[mode]}</h2>
         {mode !== "reset" && <>
