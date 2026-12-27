@@ -1,12 +1,12 @@
 import { FirebaseError } from "firebase/app"
-import { createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, onAuthStateChanged, reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from "firebase/auth"
+import { createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, GoogleAuthProvider, onAuthStateChanged, reauthenticateWithCredential, reauthenticateWithPopup, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut } from "firebase/auth"
 import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from "firebase/firestore"
 import { useEffect, useState } from "react"
 import { auth, db } from "./firebase"
 import { deleteAll } from "./store"
 
 const MESSAGES: Record<string, string> = {
-  "auth/email-already-in-use": "Un compte existe déjà avec cette adresse. Connecte-toi plutôt.",
+  "auth/email-already-in-use": "Un compte existe déjà avec cette adresse. Connecte-toi plutôt, ou continue avec Google si tu l’as créé ainsi.",
   "auth/invalid-email": "Cette adresse e-mail n’est pas valable.",
   "auth/invalid-credential": "Adresse e-mail ou mot de passe incorrect.",
   "auth/user-not-found": "Adresse e-mail ou mot de passe incorrect.",
@@ -14,10 +14,16 @@ const MESSAGES: Record<string, string> = {
   "auth/user-disabled": "Ce compte a été désactivé.",
   "auth/weak-password": "Choisis un mot de passe plus long.",
   "auth/too-many-requests": "Trop d’essais. Attends quelques minutes avant de recommencer.",
+  "auth/popup-blocked": "Ton navigateur a bloqué la fenêtre de Google. Autorise-la, puis réessaie.",
+  "auth/popup-closed-by-user": "La fenêtre de Google a été fermée avant la fin.",
+  "auth/cancelled-popup-request": "",
+  "auth/user-mismatch": "Choisis le compte Google avec lequel tu es connecté ici.",
+  "auth/operation-not-allowed": "Cette façon de se connecter n’est pas encore activée.",
+  "auth/unauthorized-domain": "La connexion avec Google n’est pas encore autorisée sur cette adresse.",
   "auth/network-request-failed": "Pas de connexion. Vérifie ton réseau, puis réessaie.",
 }
 export const explain = (e: unknown) =>
-  (e instanceof FirebaseError && MESSAGES[e.code]) || (e instanceof Error && !(e instanceof FirebaseError) && e.message) || "Ça n’a pas marché. Réessaie dans un instant."
+  (e instanceof FirebaseError ? MESSAGES[e.code] : undefined) ?? (e instanceof Error && !(e instanceof FirebaseError) ? e.message : "Ça n’a pas marché. Réessaie dans un instant.")
 
 let leaving = false
 /** undefined : pas encore su ; null : personne n'est connecté. */
@@ -38,6 +44,14 @@ export function useUid() {
 
 export const signIn = (email: string, password: string) => signInWithEmailAndPassword(auth, email, password)
 export const signUp = (email: string, password: string) => createUserWithEmailAndPassword(auth, email, password)
+function google() {
+  const provider = new GoogleAuthProvider()
+  provider.setCustomParameters({ prompt: "select_account" })
+  return provider
+}
+/** Crée le compte à la première connexion. À appeler directement au clic, sinon la fenêtre est bloquée. */
+export const signInGoogle = () => signInWithPopup(auth, google())
+export const hasPassword = () => !!auth.currentUser?.providerData.some((p) => p.providerId === EmailAuthProvider.PROVIDER_ID)
 export const resetPassword = (email: string) => sendPasswordResetEmail(auth, email)
 export const email = () => auth.currentUser?.email ?? ""
 
@@ -54,10 +68,12 @@ export async function leave() {
   await signOut(auth)
   await forget()
 }
+/** Sans mot de passe, la personne confirme avec Google. */
 export async function removeAccount(password: string) {
   if (!navigator.onLine) throw new Error("Reviens en ligne pour supprimer ton compte.")
   const user = auth.currentUser!
-  await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email!, password))
+  if (hasPassword()) await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email!, password))
+  else await reauthenticateWithPopup(user, google())
   leaving = true
   try {
     await deleteAll()

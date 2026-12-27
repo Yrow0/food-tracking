@@ -7,7 +7,7 @@ import { firebaseConfig } from "@/firebase-config"
 const emulator = import.meta.env.VITE_EMULATOR === "1"
 export const configured = emulator || !!firebaseConfig.apiKey
 
-const app = initializeApp(emulator ? { apiKey: "demo", projectId: "demo-courses" } : configured ? firebaseConfig : { apiKey: "absent", projectId: "absent" })
+const app = initializeApp(emulator ? { apiKey: "demo", authDomain: "demo-courses.firebaseapp.com", projectId: "demo-courses" } : configured ? firebaseConfig : { apiKey: "absent", projectId: "absent" })
 export const auth = getAuth(app)
 auth.languageCode = "fr"
 /* Le cache garde les données et les écritures en attente sur l'appareil, même si la page est fermée. */
