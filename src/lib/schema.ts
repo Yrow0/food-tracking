@@ -1,10 +1,10 @@
 import { collection, deleteField, doc, serverTimestamp, type DocumentData, type FieldValue, type Timestamp } from "firebase/firestore"
 import { db } from "./firebase"
-import type { Col, Collections, Item, Meal, Recipe, Settings } from "./types"
+import type { Col, Collections, Item, Log, Meal, Recipe, Settings } from "./types"
 
 /* Passage entre l'application (types.ts) et la base. La structure est décrite dans docs/base-de-donnees.md. */
 export type Owned = Exclude<Col, "settings">
-export const TABLES: Record<Owned, string> = { recipes: "recipes", items: "shoppingItems", plan: "meals" }
+export const TABLES: Record<Owned, string> = { recipes: "recipes", items: "shoppingItems", plan: "meals", log: "foodLog" }
 export const OWNED = Object.keys(TABLES) as Owned[]
 
 export const table = (c: Owned) => collection(db, TABLES[c])
@@ -24,11 +24,13 @@ const to: { [C in Owned]: (uid: string, id: string, d: Collections[C]) => Row } 
     const [date, slot] = id.split("_")
     return { date, slot, name: m.name, recipeId: m.recipeId && fullId(uid, m.recipeId), servings: m.servings, portion: m.portion, inShoppingList: !!m.listed }
   },
+  log: (uid, _, l) => ({ date: l.date, slot: l.slot, name: l.name, recipeId: l.recipeId && fullId(uid, l.recipeId), planned: !!l.planned, kcal: l.kcal, protein: l.prot, carbs: l.carb, fat: l.fat }),
 }
 const from: { [C in Owned]: (uid: string, d: DocumentData) => Collections[C] } = {
   recipes: (_, d) => defined({ name: d.name, cat: d.category, servings: d.servings, minutes: d.minutes, fav: d.favorite, ingredients: d.ingredients, steps: d.steps }) as Recipe,
   items: (_, d) => ({ name: d.name, unit: d.unit, aisle: d.aisle, done: d.checked, parts: d.parts }) as Item,
   plan: (uid, d) => defined({ date: d.date, name: d.name, recipeId: d.recipeId && localId(uid, d.recipeId), servings: d.servings, portion: d.portion, listed: d.inShoppingList }) as Meal,
+  log: (uid, d) => defined({ date: d.date, slot: d.slot, name: d.name, recipeId: d.recipeId && localId(uid, d.recipeId), planned: d.planned, kcal: d.kcal, prot: d.protein, carb: d.carbs, fat: d.fat }) as Log,
 }
 export const toRow = <C extends Owned>(uid: string, c: C, id: string, data: Collections[C], createdAt?: Timestamp): Row =>
   defined({ ...to[c](uid, id, data), ownerId: uid, createdAt: createdAt ?? serverTimestamp(), updatedAt: serverTimestamp() })

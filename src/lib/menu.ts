@@ -1,6 +1,6 @@
 import { BANK } from "./bank"
 import { num, slug } from "./food"
-import { macroOf, perPerson, sum, type Macro } from "./nutrition"
+import { macroOf, NOTHING, perPerson, sum, times, type Macro } from "./nutrition"
 import type { Sprite } from "./sprites"
 import { addOps, commit, dropLinked, iso, scaled, dayAt, view, weekDay } from "./store"
 import type { Op, Profile, Recipe } from "./types"
@@ -128,8 +128,8 @@ export function portion(p: Profile, menu: MenuMeal[]): MenuMeal[] {
     return day.map((m) => ({ ...m, k: Math.round(m.k * 20) / 20 }))
   }).flat()
 }
-export const mealMacro = (id: string, k: number): Macro => { const r = recipeOf(id); return r ? sum(scaled(r, 1, undefined, k).map(macroOf)) : { kcal: 0, prot: 0 } }
-export function average(menu: MenuMeal[]): Macro { const t = sum(menu.map((m) => mealMacro(m.id, m.k))); return { kcal: t.kcal / 7, prot: t.prot / 7 } }
+export const mealMacro = (id: string, k: number): Macro => { const r = recipeOf(id); return r ? sum(scaled(r, 1, undefined, k).map(macroOf)) : NOTHING }
+export function average(menu: MenuMeal[]): Macro { return times(sum(menu.map((m) => mealMacro(m.id, m.k))), 1 / 7) }
 
 /** Remplace un plat partout dans le menu par un autre qui convient. */
 export function swap(p: Profile, menu: MenuMeal[], id: string): MenuMeal[] | null {

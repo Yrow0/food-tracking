@@ -11,38 +11,41 @@
 :root {
   color-scheme: light dark;
   --radius: 0.25rem;
-  /* Jour : l'étal du marché. Nuit : le jeu rétro. */
-  --background: light-dark(#ffe9c9, #26184f);
-  --foreground: light-dark(#143d27, #ffffff);
-  --card: light-dark(#fffaf0, #3b2873);
+  /* Jour : une cuisine au soleil couchant, terre cuite, miel et caramel. Nuit : la même, à la lueur du four. */
+  --background: light-dark(#fff1dc, #2a1a18);
+  --foreground: light-dark(#4a2414, #fff1dc);
+  --card: light-dark(#fffaf2, #402824);
   --card-foreground: var(--foreground);
-  --popover: light-dark(#fffaf0, #322163);
+  --popover: light-dark(#fffaf2, #38221f);
   --popover-foreground: var(--foreground);
-  --primary: light-dark(#cf3518, #ff6b7f);
-  --primary-foreground: light-dark(#ffffff, #1a1033);
-  --secondary: light-dark(#ffd43b, #58429e);
+  --primary: light-dark(#bf401b, #ff8f63);
+  --primary-foreground: light-dark(#ffffff, #2a1210);
+  --secondary: light-dark(#f9bf4b, #85502f);
   --secondary-foreground: var(--foreground);
-  --muted: light-dark(#f5d7a4, #33225f);
-  --muted-foreground: light-dark(#3f5f48, #cfc7ea);
-  --accent: light-dark(#ffdf7a, #4d3892);
+  --muted: light-dark(#f4d9b3, #38221f);
+  --muted-foreground: light-dark(#75492f, #e0c3aa);
+  --accent: light-dark(#ffdf9e, #5a362c);
   --accent-foreground: var(--foreground);
-  --destructive: light-dark(#a5281b, #ff9aa8);
-  --border: light-dark(#e3bf86, #5a45a0);
-  --input: light-dark(#17603a, #9b87e0);
+  --destructive: light-dark(#a5281b, #ffa594);
+  --border: light-dark(#e8c396, #6b4436);
+  --input: light-dark(#8a4b2a, #c98f62);
   --ring: light-dark(#1d4ed8, #ffe066);
-  --leaf: light-dark(#17603a, #8df0a0);
-  --taken: light-dark(#bfe3a3, #1d5a3c);
-  --sky: light-dark(#8fd0ff, #150c33);
-  --sky-ink: light-dark(#143d27, #ffe066);
-  --cloud: light-dark(#ffffff, #3b2873);
-  --hill: light-dark(#2a8a45, #1d5a3c);
-  --grass: light-dark(#5fc255, #2f8a52);
-  --d0: light-dark(#ffb59f, #7a3148);
-  --d1: light-dark(#ffd43b, #6b5418);
-  --d2: light-dark(#bfe3a3, #2a6344);
-  --d3: light-dark(#ffc4dd, #6d2f78);
-  --d4: light-dark(#a8d8ff, #2d5590);
-  --d5: light-dark(#d9c6f5, #5a3f9e);
+  --leaf: light-dark(#5a641b, #d3d677);
+  --taken: light-dark(#e1e2a8, #55562a);
+  --sky: light-dark(#ffc98f, #4a2433);
+  --sky-ink: light-dark(#4a2414, #ffd98f);
+  --sun: light-dark(#fff0b8, #ffb45e);
+  --cloud: light-dark(#fff3dd, #6b3b45);
+  --hill: light-dark(#d98a4b, #6b3a28);
+  --grass: light-dark(#8f9a35, #7d9440);
+  --awning: light-dark(#cf5430, #9c3f2a);
+  --nav: light-dark(#6b3420, #1c100f);
+  --d0: light-dark(#ffc2a3, #7a3a28);
+  --d1: light-dark(#ffd985, #70501c);
+  --d2: light-dark(#e1e2a8, #55562a);
+  --d3: light-dark(#f8c6bf, #74343a);
+  --d4: light-dark(#cfdfca, #3f5a50);
+  --d5: light-dark(#ecccd6, #633a52);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -97,8 +100,13 @@
   clip-path: polygon(0 var(--t), var(--s) var(--t), var(--s) var(--s), var(--t) var(--s), var(--t) 0, calc(100% - var(--t)) 0, calc(100% - var(--t)) var(--s), calc(100% - var(--s)) var(--s), calc(100% - var(--s)) var(--t), 100% var(--t), 100% calc(100% - var(--t)), calc(100% - var(--s)) calc(100% - var(--t)), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--t)) calc(100% - var(--s)), calc(100% - var(--t)) 100%, var(--t) 100%, var(--t) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - var(--t)), 0 calc(100% - var(--t)));
   &:focus-visible, &:has(:focus-visible) { box-shadow: inset 0 0 0 4px var(--ring); }
 }
+/* Toile rayée de l'étal, avec son bord en créneaux. */
+@utility awning {
+  background: repeating-linear-gradient(90deg, var(--awning) 0 20px, #fff3dd 20px 40px);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4px), 0 calc(100% - 4px));
+}
 @utility frame { box-shadow: inset 0 0 0 4px var(--input); }
-@utility title-pop { color: #fff; text-shadow: 3px 0 #143d27, -3px 0 #143d27, 0 3px #143d27, 0 -3px #143d27, 3px 3px #143d27, -3px 3px #143d27, 3px -3px #143d27, -3px -3px #143d27, 3px 6px #143d27, -3px 6px #143d27; }
+@utility title-pop { color: #fff; text-shadow: 3px 0 #4a2414, -3px 0 #4a2414, 0 3px #4a2414, 0 -3px #4a2414, 3px 3px #4a2414, -3px 3px #4a2414, 3px -3px #4a2414, -3px -3px #4a2414, 3px 6px #4a2414, -3px 6px #4a2414; }
 @utility press {
   box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.22);
   &:active { box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.22); }

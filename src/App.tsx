@@ -7,13 +7,14 @@ import { Recipes } from "@/components/recipes"
 import { Sheets } from "@/components/sheets"
 import { ShoppingList } from "@/components/shopping-list"
 import { Button } from "@/components/ui/button"
+import { Track } from "@/components/track"
 import { Week } from "@/components/week"
 import { commit, connect, ready, status, useStore, view } from "@/lib/store"
-import { emptyUi, openEdit, openItem, openQuiz, openRecipe, openShop, openSlot, type Sheet, type Ui } from "@/lib/ui-state"
+import { emptyUi, openEdit, openFood, openItem, openQuiz, openRecipe, openShop, openSlot, type Sheet, type Ui } from "@/lib/ui-state"
 import { cn } from "@/lib/utils"
 
-const TABS = [["accueil", "Accueil", "house"], ["courses", "Courses", "crate"], ["semaine", "Semaine", "crepe"], ["recettes", "Recettes", "pot"]] as const
-const ACTIVE = "press bg-[#ffd43b] text-[#143d27] hover:bg-[#ffd43b]"
+const TABS = [["accueil", "Accueil", "house"], ["courses", "Courses", "crate"], ["semaine", "Semaine", "crepe"], ["suivi", "Suivi", "apple"], ["recettes", "Recettes", "pot"]] as const
+const ACTIVE = "press bg-[#f9bf4b] text-[#4a2414] hover:bg-[#f9bf4b]"
 const current = () => { const h = location.hash.slice(1); return TABS.some(([t]) => t === h) ? h : "accueil" }
 
 /** `uid` : la personne connectée. */
@@ -49,14 +50,14 @@ export default function App({ uid }: { uid: string }) {
     <>
       <header className="bg-sky pt-[env(safe-area-inset-top,0px)] text-sky-ink">
         <Hero title="La quête du frigo" small={tab !== "accueil" || !!ui.quiz} />
-        <div className="lg:bg-[#17603a] lg:text-white">
+        <div className="lg:bg-(--nav) lg:text-white">
           <div className="mx-auto flex max-w-[1000px] items-center gap-4 px-4 lg:py-2">
-            <nav aria-label="Sections" className={cn("fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 bg-[#17603a] p-2 pb-[calc(8px+env(safe-area-inset-bottom,0px))] text-white lg:static", ui.quiz && "max-lg:hidden", "lg:flex lg:flex-1 lg:gap-2 lg:bg-transparent lg:p-0")}>
+            <nav aria-label="Sections" className={cn("fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 gap-1 bg-(--nav) p-2 pb-[calc(8px+env(safe-area-inset-bottom,0px))] text-white lg:static", ui.quiz && "max-lg:hidden", "lg:flex lg:flex-1 lg:gap-2 lg:bg-transparent lg:p-0")}>
               {TABS.map(([t, label, sprite]) => {
                 const on = tab === t
                 return (
                   <a key={t} href={"#" + t} onClick={() => ui.quiz && leaveQuiz()} aria-current={on ? "page" : undefined}
-                    className={cn("px flex flex-col items-center justify-center gap-1 py-1.5 font-pixel text-xl leading-none outline-none hover:bg-white/10 max-[360px]:text-lg lg:flex-row lg:gap-2.5 lg:px-5 lg:py-2 lg:text-2xl", on && ACTIVE)}>
+                    className={cn("px flex flex-col items-center justify-center gap-1 py-1.5 font-pixel text-xl leading-none outline-none hover:bg-white/10 max-[400px]:text-lg max-[340px]:text-base lg:flex-row lg:gap-2.5 lg:px-5 lg:py-2 lg:text-2xl", on && ACTIVE)}>
                     <Pixel name={sprite} size={24} />{label}
                   </a>
                 )
@@ -69,12 +70,15 @@ export default function App({ uid }: { uid: string }) {
       <p role="status" className="mx-auto max-w-[1000px] px-4 pt-3 font-medium text-primary empty:hidden">{note}</p>
       {ui.quiz && <QuizFlow q={ui.quiz} set={(quiz) => patch({ quiz })} close={leaveQuiz} done={(off) => { patch({ quiz: null, off, day: null }); location.hash = "courses" }} />}
       <main className={cn("mx-auto max-w-[1000px] px-4 pt-6 pb-36 lg:pt-8 lg:pb-14", ui.quiz && "hidden")}>
-        <section aria-label="Accueil" hidden={tab !== "accueil"}><Home onSlot={(s) => setSheet(openSlot(s))} onQuiz={startQuiz} onAccount={() => setSheet({ t: "account" })} /></section>
+        <section aria-label="Accueil" hidden={tab !== "accueil"}><Home onFood={(...a) => setSheet(openFood(...a))} onSlot={(s) => setSheet(openSlot(s))} onQuiz={startQuiz} onAccount={() => setSheet({ t: "account" })} /></section>
         <section aria-label="Liste de courses" hidden={tab !== "courses"} className="mx-auto max-w-[760px]">
           <ShoppingList text={ui.add} onText={(add) => patch({ add })} onEdit={(id) => setSheet(openItem(id))} />
         </section>
         <section aria-label="Repas de la semaine" hidden={tab !== "semaine"}>
           <Week off={ui.off} day={ui.day} onDay={(day) => patch({ day })} onOff={(off) => patch({ off, day: null })} onSlot={(s) => setSheet(openSlot(s))} onShop={(s) => setSheet(openShop(s))} onQuiz={startQuiz} />
+        </section>
+        <section aria-label="Suivi du jour" hidden={tab !== "suivi"}>
+          <Track ago={ui.ago} onAgo={(ago) => patch({ ago })} onSlot={(s) => setSheet(openSlot(s))} onFood={(...a) => setSheet(openFood(...a))} onQuiz={startQuiz} />
         </section>
         <section aria-label="Recettes" hidden={tab !== "recettes"}>
           <Recipes q={ui.rq} cat={ui.cat} onQ={(rq) => patch({ rq })} onCat={(cat) => patch({ cat })} onOpen={(id) => setSheet(openRecipe(id))} onNew={() => setSheet(openEdit())} />

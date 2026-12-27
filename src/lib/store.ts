@@ -8,7 +8,7 @@ import { fromProfile, fromRow, fullId, OWNED, profileRef, ref, table, toProfile,
 import type { Col, Collections, Ingredient, Item, Meal, Op, Recipe } from "./types"
 
 /* Copie des données de la personne connectée. */
-const COLS: Col[] = ["recipes", "items", "plan", "settings"]
+const COLS: Col[] = ["recipes", "items", "plan", "settings", "log"]
 const raw = Object.fromEntries(COLS.map((c) => [c, new Map()])) as { [C in Col]: Map<string, Collections[C]> }
 /* seen : lu au moins sur l'appareil ; live : confirmé par le serveur. */
 const seen = new Set<Col>(), live = new Set<Col>()
@@ -87,7 +87,7 @@ export async function connect(user: string) {
   }, fail)
   for (const c of OWNED) {
     // Filtrer sur l'identifiant, qui contient la date, évite de devoir créer un index.
-    const source = c === "plan" ? query(mine(c), where(documentId(), ">=", fullId(uid, iso(weekDay(-WEEKS_BACK, 0))))) : mine(c)
+    const source = c === "plan" || c === "log" ? query(mine(c), where(documentId(), ">=", fullId(uid, iso(weekDay(-WEEKS_BACK, 0))))) : mine(c)
     onSnapshot(source, { includeMetadataChanges: true }, (s) => {
       ;(raw as Record<Col, Map<string, unknown>>)[c] = new Map(s.docs.map((d) => { keep(d.ref.path, d.data()); return fromRow(uid, c, d.id, d.data()) }))
       arrived(c, s.metadata.fromCache)

@@ -48,6 +48,18 @@ service cloud.firestore {
         && request.resource.data.parts is map && request.resource.data.parts.size() <= 1000;
     }
 
+    match /foodLog/{id} {
+      function amount(v, max) { return v is number && v >= 0 && v <= max; }
+      allow read: if owns();
+      allow delete: if removes(id);
+      allow create, update: if changes(id, ['date', 'slot', 'recipeId', 'planned', 'kcal', 'protein', 'carbs', 'fat'])
+        && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && request.resource.data.slot in ['matin', 'midi', 'aprem', 'soir']
+        && request.resource.data.planned is bool
+        && amount(request.resource.data.kcal, 20000) && amount(request.resource.data.protein, 5000)
+        && amount(request.resource.data.carbs, 5000) && amount(request.resource.data.fat, 5000);
+    }
+
     // Première structure, à retirer quand tous les comptes seront passés à la nouvelle.
     // Une fois le profil créé, elle ne peut plus être que lue ou effacée.
     match /users/{uid} {

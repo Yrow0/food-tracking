@@ -5,6 +5,7 @@ import { dayAt, iso, MEALS, persons, total, view, type ShopSource } from "./stor
 
 export type Sheet =
   | { t: "account" }
+  | { t: "food"; date: string; slot: string; text: string; planned: boolean; kcal: string; prot: string; carb: string; fat: string }
   | { t: "recipe"; id: string; n: number; k?: number }
   | { t: "edit"; id?: string; name: string; serv: string; min: string; cat: string; ing: string; ste: string }
   | { t: "slot"; slot: string; change: boolean; q: string }
@@ -20,9 +21,11 @@ export function openQuiz(): Quiz {
   }
 }
 export const profileOf = ({ kcal, persons, meals, yes, no, other, diets, dishes, breakfasts, snacks, minutes }: Quiz): Profile => ({ kcal, persons, meals, yes, no, other, diets, dishes, breakfasts, snacks, minutes })
-export type Ui = { off: number; day: number | null; cat: string; add: string; rq: string; sheet: Sheet | null; quiz: Quiz | null }
+export const openFood = (date: string, slot: string, text = "", planned = false): Sheet => ({ t: "food", date, slot, text, planned, kcal: "", prot: "", carb: "", fat: "" })
+/** `ago` : jour affiché dans le suivi, en jours avant aujourd'hui. */
+export type Ui = { ago: number; off: number; day: number | null; cat: string; add: string; rq: string; sheet: Sheet | null; quiz: Quiz | null }
 /* Le dimanche, on prépare la semaine suivante. */
-export const emptyUi: Ui = { off: new Date().getDay() === 0 ? 1 : 0, day: null, cat: "", add: "", rq: "", sheet: null, quiz: null }
+export const emptyUi: Ui = { ago: 0, off: new Date().getDay() === 0 ? 1 : 0, day: null, cat: "", add: "", rq: "", sheet: null, quiz: null }
 
 export const PIECE = "piece"
 export const openRecipe = (id: string, n = persons(), k = 1): Sheet => ({ t: "recipe", id, n, k })

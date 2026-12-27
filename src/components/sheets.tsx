@@ -1,6 +1,7 @@
 import { Fragment, useState, type FormEvent, type ReactNode } from "react"
-import { CalendarPlusIcon, HeartIcon, PencilIcon, ShoppingBasketIcon, Trash2Icon } from "lucide-react"
+import { CalendarPlusIcon, HeartIcon, PencilIcon, ShoppingBasketIcon, Trash2Icon, UtensilsIcon } from "lucide-react"
 import { AccountSheet } from "@/components/account"
+import { FoodSheet } from "@/components/track"
 import { Pixel } from "@/components/pixel"
 import { ResponsiveSheet } from "@/components/responsive-sheet"
 import { Stepper } from "@/components/stepper"
@@ -14,6 +15,7 @@ import { AISLES, capital, CATS, formatQty, num, parseLine, slug, toBase, toNumbe
 import { addOps, commit, dayAt, frDate, iso, itemId, MEALS, persons, scaled, setMeal, setMealServings, shopLines, slotName, sortedRecipes, total, useStore, view } from "@/lib/store"
 import type { Ingredient, Op } from "@/lib/types"
 import { openEdit, openPlan, openRecipe, openShop, openSlot, PIECE, type Sheet } from "@/lib/ui-state"
+import { logRecipe } from "@/lib/log"
 import { mealMacro } from "@/lib/menu"
 import { kcalText } from "@/lib/nutrition"
 import { dishSprite, foodSprite } from "@/lib/sprites"
@@ -53,6 +55,7 @@ function RecipeSheet({ s, set, close }: P<"recipe">) {
         <div className="flex flex-wrap gap-2">
           <Button className="flex-auto" onClick={() => set(openShop([{ id: s.id, n: s.n, k: s.k, key: "r-" + s.id }]))}><ShoppingBasketIcon />Ajouter aux courses</Button>
           <Button className="flex-auto" variant="secondary" onClick={() => set(openPlan(s.id, s.n))}><CalendarPlusIcon />Planifier</Button>
+          <Button className="flex-auto" variant="secondary" onClick={() => { if (logRecipe(s.id, s.k ?? 1)) close() }}><UtensilsIcon />J’en ai mangé</Button>
         </div>
         <h3 className="font-pixel text-3xl leading-none font-normal text-leaf">Ingrédients</h3>
         <ul className="-mt-2">{scaled(r, s.n, undefined, s.k).map((i, k) => <li key={k} className="flex items-center gap-3 border-b-2 py-1.5"><Pixel name={foodSprite(i.name)} size={24} /><span className="min-w-0 flex-1 wrap-anywhere">{capital(i.name)}</span><b className="font-pixel text-xl font-normal whitespace-nowrap">{formatQty(i.qty, i.unit)}</b></li>)}</ul>
@@ -227,6 +230,7 @@ export function Sheets({ sheet, set, close }: { sheet: Sheet; set: (s: Sheet) =>
   useStore()
   const p = { set, close }
   switch (sheet.t) {
+    case "food": return <FoodSheet s={sheet} {...p} />
     case "account": return <AccountSheet close={close} />
     case "recipe": return <RecipeSheet s={sheet} {...p} />
     case "edit": return <EditSheet s={sheet} {...p} />

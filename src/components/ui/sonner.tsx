@@ -11,7 +11,7 @@ export function Toaster(props: ToasterProps) {
       toastOptions={{
         classNames: {
           toast: "!bg-foreground !text-background !border-0 !font-sans !text-base !rounded-none",
-          actionButton: "!bg-[#ffd43b] !text-[#143d27] !h-9 !px-3 !text-base !font-semibold !rounded-none",
+          actionButton: "!bg-[#f9bf4b] !text-[#4a2414] !h-9 !px-3 !text-base !font-semibold !rounded-none",
         },
       }}
       {...props}
