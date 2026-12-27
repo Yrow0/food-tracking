@@ -133,9 +133,12 @@ export function total(i: Item) {
   const v = Object.values(i.parts ?? {}).filter((x) => x !== null)
   return v.length ? v.reduce<number>((a, b) => a + num(b), 0) : null
 }
+/** L'eau du robinet ne s'achète pas. */
+const tap = (i: Ingredient) => slug(i.name) === "eau"
 export function addOps(list: Sourced[], items = view("items")): Op[] {
   const out = new Map<string, Item>()
   for (const i of list) {
+    if (i.key !== undefined && tap(i)) continue
     const id = itemId(i), old = out.get(id) ?? items.get(id), key = i.key ?? "m"
     const parts = !old || old.done ? {} : { ...old.parts }
     parts[key] = i.qty === null || i.qty === undefined ? (parts[key] ?? null) : num(parts[key]) + num(i.qty)
@@ -174,7 +177,7 @@ export function setMealServings(slot: string, n: number) {
 export const scaled = (r: Recipe, n: number, key?: string, k = 1): Sourced[] =>
   (r.ingredients ?? []).map((i) => {
     const one = (num(i.qty) * k) / (num(r.servings) || 1), whole = !i.unit || i.unit === "tranche" || i.unit === "gousse"
-    return { name: String(i.name), unit: i.unit || "", aisle: i.aisle, qty: i.qty === null || i.qty === undefined ? null : n * (k !== 1 && whole ? Math.max(0.5, Math.round(one * 2) / 2) : one), key }
+    return { name: String(i.name), unit: i.unit || "", aisle: i.aisle, section: i.section, qty: i.qty === null || i.qty === undefined ? null : n * (k !== 1 && whole ? Math.max(0.5, Math.round(one * 2) / 2) : one), key }
   })
 export const sortedRecipes = () =>
   [...view("recipes")].sort(([, a], [, b]) => Number(!!b.fav) - Number(!!a.fav) || String(a.name).localeCompare(String(b.name), "fr"))
@@ -185,6 +188,7 @@ export function shopLines(src: ShopSource[]): ShopLine[] {
   for (const x of src) {
     const r = view("recipes").get(x.id)
     if (r) for (const i of scaled(r, x.n, x.key, x.k)) {
+      if (tap(i)) continue
       const id = itemId(i), o = m.get(id) ?? { id, name: i.name, unit: i.unit, qty: null, all: [] }
       o.all.push(i)
       if (i.qty !== null) o.qty = num(o.qty) + i.qty

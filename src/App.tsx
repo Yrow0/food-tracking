@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Track } from "@/components/track"
 import { Week } from "@/components/week"
 import { commit, connect, ready, status, useStore, view } from "@/lib/store"
+import { loadIdeas } from "@/lib/ideas"
 import { emptyUi, openEdit, openFood, openItem, openQuiz, openRecipe, openShop, openSlot, type Sheet, type Ui } from "@/lib/ui-state"
 import { cn } from "@/lib/utils"
 
@@ -29,6 +30,7 @@ export default function App({ uid }: { uid: string }) {
 
   useEffect(() => {
     void connect(uid)
+    void loadIdeas()
     const onHash = () => { setTab(current()); scrollTo(0, 0) }
     const onShow = () => { if (!document.hidden) setUi((u) => ({ ...u })) } // le jour a pu changer
     addEventListener("hashchange", onHash)
@@ -81,7 +83,7 @@ export default function App({ uid }: { uid: string }) {
           <Track ago={ui.ago} onAgo={(ago) => patch({ ago })} onSlot={(s) => setSheet(openSlot(s))} onFood={(...a) => setSheet(openFood(...a))} onQuiz={startQuiz} />
         </section>
         <section aria-label="Recettes" hidden={tab !== "recettes"}>
-          <Recipes q={ui.rq} cat={ui.cat} onQ={(rq) => patch({ rq })} onCat={(cat) => patch({ cat })} onOpen={(id) => setSheet(openRecipe(id))} onNew={() => setSheet(openEdit())} />
+          <Recipes from={ui.from} onFrom={(from) => patch({ from, cat: "" })} q={ui.rq} cat={ui.cat} onQ={(rq) => patch({ rq })} onCat={(cat) => patch({ cat })} onOpen={(id) => setSheet(openRecipe(id))} onNew={() => setSheet(openEdit())} />
         </section>
       </main>
       {ui.sheet && <Sheets sheet={ui.sheet} set={setSheet} close={() => setSheet(null)} />}

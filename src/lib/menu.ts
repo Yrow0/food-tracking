@@ -1,61 +1,65 @@
-import { BANK } from "./bank"
 import { num, slug } from "./food"
+import { ideas } from "./ideas"
 import { macroOf, NOTHING, perPerson, sum, times, type Macro } from "./nutrition"
 import type { Sprite } from "./sprites"
 import { addOps, commit, dropLinked, iso, scaled, dayAt, view, weekDay } from "./store"
-import type { Op, Profile, Recipe } from "./types"
+import type { Idea, Op, Profile, Recipe } from "./types"
 
 /* ---------- Aliments du questionnaire ---------- */
 type Food = { id: string; label: string; sprite: Sprite; has: RegExp; not?: RegExp }
-const w = (s: string) => new RegExp("-(" + s + ")-")
+const w = (s: string) => new RegExp("-(" + s.split("|").map(slug).join("|") + ")-")
 export const FOODS: Food[] = [
   { id: "poulet", label: "Poulet", sprite: "chicken", has: w("poulet") },
   { id: "dinde", label: "Dinde", sprite: "chicken", has: w("dinde") },
-  { id: "boeuf", label: "Bœuf", sprite: "steak", has: w("boeuf|steak") },
-  { id: "porc", label: "Porc", sprite: "steak", has: w("porc|lardon|jambon|chorizo|bacon|saucisse"), not: w("dinde|volaille") },
+  { id: "boeuf", label: "Bœuf", sprite: "steak", has: w("boeuf|steak|bavette|rumsteack|faux-filet|entrecote|paleron|bresaola|tomahawk|macreuse|corned") },
+  { id: "porc", label: "Porc", sprite: "steak", has: w("porc|cochon|lard|lardon|jambon|chorizo|bacon|pancetta|coppa|speck|prosciutto|spianata|mortadelle|porchetta|saucisse|saucisson|chipolata|diot|boudin|andouillette|rillette|rillon|poitrine-fumee|figatelli|guanciale|saindoux|crepine"), not: w("dinde|volaille") },
   { id: "saumon", label: "Saumon", sprite: "fish", has: w("saumon") },
   { id: "thon", label: "Thon", sprite: "fish", has: w("thon") },
-  { id: "poisson", label: "Poisson blanc", sprite: "fish", has: w("cabillaud|colin|merlu|poisson") },
-  { id: "crevette", label: "Crevettes", sprite: "fish", has: w("crevette") },
+  { id: "poisson", label: "Poisson blanc", sprite: "fish", has: w("cabillaud|colin|merlu|poisson|bar|daurade|dorade|sole|lieu|lotte|turbot|mulet|saint-pierre|st-pierre|rascasse|fletan|seriole"), not: w("sauce") },
+  { id: "crevette", label: "Crevettes", sprite: "fish", has: w("crevette|gambas|langoustine") },
   { id: "oeuf", label: "Œufs", sprite: "egg", has: w("oeuf") },
   { id: "tofu", label: "Tofu", sprite: "butter", has: w("tofu") },
-  { id: "legsec", label: "Lentilles, pois chiches", sprite: "beans", has: w("lentille|poi-chiche|houmou|haricot-rouge|haricot-blanc|edamame") },
+  { id: "legsec", label: "Lentilles, pois chiches", sprite: "beans", has: w("lentille|poi-chiche|houmou|haricot-rouge|haricot-blanc|haricot-noir|edamame|feve|fevette|falafel"), not: w("tonka") },
   { id: "riz", label: "Riz", sprite: "rice", has: w("riz") },
-  { id: "pates", label: "Pâtes", sprite: "pasta", has: w("pate|spaghetti|penne|tagliatelle|nouille"), not: w("a-tartiner") },
-  { id: "pain", label: "Pain, tortillas", sprite: "bread", has: w("pain|baguette|tortilla|wrap") },
+  { id: "pates", label: "Pâtes", sprite: "pasta", has: w("pate|spaghetti|penne|tagliatelle|nouille|linguine|fettuccine|macaroni|pappardelle|lasagne|radiatori|fregola|gnocchi|raviole|ravioli|crozet|udon|ramen|soba"), not: w("a-tartiner|d-amande|de-curry") },
+  { id: "pain", label: "Pain, tortillas", sprite: "bread", has: w("pain|baguette|tortilla|wrap|bun|brioche|bagel|pita|piadina|fougasse|shokupan|crouton|naan") },
   { id: "quinoa", label: "Quinoa, semoule", sprite: "rice", has: w("quinoa|semoule|boulgour") },
   { id: "avoine", label: "Avoine, granola", sprite: "oats", has: w("avoine|granola|muesli") },
   { id: "patate", label: "Pommes de terre", sprite: "potato", has: w("pomme-de-terre") },
   { id: "douce", label: "Patate douce", sprite: "potato", has: w("patate-douce") },
   { id: "lait", label: "Lait", sprite: "milk", has: w("lait"), not: w("coco|soja|amande") },
   { id: "yaourt", label: "Yaourt, skyr", sprite: "yogurt", has: w("yaourt|skyr|cottage-cheese") },
-  { id: "fromage", label: "Fromage", sprite: "cheese", has: w("fromage|parmesan|emmental|mozzarella|feta|chevre|gruyere|comte|cottage-cheese") },
+  { id: "fromage", label: "Fromage", sprite: "cheese", has: w("fromage|parmesan|parmigiano|pecorino|emmental|mozzarella|mozza|feta|chevre|gruyere|comte|cottage-cheese|ricotta|mascarpone|burrata|burratina|halloumi|cheddar|camembert|brie|reblochon|raclette|tomme|morbier|maroille|munster|ossau|roquefort|gorgonzola|bleu|boursin|philadelphia|cream-cheese|st-moret|saint-moret|brousse|faisselle|crescenza|scamorza|scarmoza|taleggio|beaufort|cantal|vacherin|rocamadour|cheese") },
   { id: "whey", label: "Whey", sprite: "bag", has: w("whey") },
   { id: "brocoli", label: "Brocoli", sprite: "broccoli", has: w("brocoli") },
   { id: "carotte", label: "Carottes", sprite: "carrot", has: w("carotte") },
   { id: "courgette", label: "Courgettes", sprite: "cucumber", has: w("courgette") },
   { id: "tomate", label: "Tomates", sprite: "tomato", has: w("tomate|passata") },
-  { id: "champignon", label: "Champignons", sprite: "mushroom", has: w("champignon") },
-  { id: "vert", label: "Salade, épinards", sprite: "leaf", has: w("salade|epinard|laitue|roquette") },
+  { id: "champignon", label: "Champignons", sprite: "mushroom", has: w("champignon|cepe|girolle|pleurote|shiitake|shitake|chanterelle|morille") },
+  { id: "vert", label: "Salade, épinards", sprite: "leaf", has: w("salade|epinard|laitue|roquette|batavia|romaine|sucrine|mesclun") },
   { id: "avocat", label: "Avocat", sprite: "avocado", has: w("avocat") },
   { id: "banane", label: "Banane", sprite: "banana", has: w("banane") },
   { id: "rouges", label: "Fruits rouges", sprite: "apple", has: w("fruit-rouge|fraise|framboise|myrtille") },
-  { id: "noix", label: "Cacahuètes, amandes", sprite: "sweet", has: w("cacahuete|amande|noix|noisette") },
+  { id: "noix", label: "Cacahuètes, amandes", sprite: "sweet", has: w("cacahuete|arachide|amande|noix|noisette|pistache|pignon|pecan|cajou|praline"), not: w("jacque|muscade|coco|veau|beurre") },
 ]
-const MEAT = w("poulet|dinde|boeuf|steak|porc|lardon|jambon|chorizo|bacon|saucisse|veau|agneau|canard|viande|saumon|thon|cabillaud|colin|merlu|poisson|crevette|volaille")
+const MEAT = w("poulet|dinde|volaille|pintade|caille|pigeon|lapin|canard|canette|magret|foie|gesier|veau|agneau|viande|kebab|merguez|chevreuil|cerf|sanglier|saumon|thon|truite|sardine|maquereau|anchoi|anchoiade|hareng|bonite|katsuobushi|dashi|tarama|caviar|poutargue|jacque|petoncle|moule|coque|palourde|huitre|couteau|coquillage|homard|crabe|tourteau|calamar|poulpe|polipo|encornet|seiche|sepion|lisette|surimi|escargot|bisque|fumet|nuoc|worcestershire|gelatine|marshmallow|guimauve|os|filet-mignon|escalope|travers|ventreche|selle|graisse|fond|consomme|bouillon-de-boeuf|bouillon-de-poule|fruit-de-mer")
+const meaty = (t: string) => MEAT.test(t) || ["boeuf", "porc", "poisson", "crevette"].some((f) => hasFood(f, t)) || w("sauce-poisson").test(t)
 export const DIETS: { id: string; label: string; test: (t: string) => boolean }[] = [
-  { id: "vege", label: "Végétarien", test: (t) => MEAT.test(t) },
-  { id: "porc", label: "Sans porc", test: (t) => hasFood("porc", t) },
-  { id: "lactose", label: "Sans lactose", test: (t) => w("yaourt|skyr|whey|pesto|granola").test(t) || hasFood("fromage", t) || (w("lait|beurre|creme").test(t) && !w("coco|cacahuete|soja|amande").test(t)) },
-  { id: "gluten", label: "Sans gluten", test: (t) => hasFood("pates", t) || hasFood("pain", t) || hasFood("avoine", t) || w("semoule|boulgour|sauce-soja|sauce-teriyaki|bouillon|gnocchi").test(t) || (w("farine").test(t) && !w("mais|riz").test(t)) },
+  { id: "vege", label: "Végétarien", test: (t) => meaty(t) && !w("fond-d-artichaut|bouillon-de-legume").test(t) },
+  { id: "porc", label: "Sans porc", test: (t) => hasFood("porc", t) || w("gelatine|viande-hachee|charcuterie").test(t) },
+  { id: "lactose", label: "Sans lactose", test: (t) => w("yaourt|skyr|whey|pesto|granola|brioche|bun|feuilletage|pate-feuilletee|pate-brisee|pate-sablee|biscuit|speculoo|chocolat|couverture|praline|sauce-hollandaise|glace").test(t) || hasFood("fromage", t) || (w("lait|beurre|creme").test(t) && !w("coco|cacahuete|soja|amande").test(t)) },
+  { id: "gluten", label: "Sans gluten", test: (t) => hasFood("pates", t) || hasFood("pain", t) || hasFood("avoine", t) || w("semoule|boulgour|sauce-soja|soja-sauce|sauce-teriyaki|sauce-hoisin|sauce-yakitori|sauce-tonkatsu|bouillon|fond|bisque|gnocchi|chapelure|panko|panure|brick|feuilletage|paton|biscuit|speculoo|cantucci|genoise|ble|epeautre|farro|orge|seigle|biere|miso|gressin|corn-flake|falafel|kebab|galette-ble|pizza|burger|sandwich|tarte|hot-dog|crepe").test(t) || (w("farine").test(t) && !w("mais|riz").test(t)) },
 ]
 function hasFood(id: string, t: string) { const f = FOODS.find((x) => x.id === id)!; return f.has.test(t) && !f.not?.test(t) }
 
 const texts = (r: Recipe) => (r.ingredients ?? []).map((i) => "-" + slug(String(i.name)) + "-")
+/* Le nom d'une idée compte aussi : « Pita au poulet » n'écrit pas toujours la pita dans ses ingrédients. */
+const clues = (r: Recipe) => ("auto" in r ? [...texts(r), "-" + slug(r.name) + "-"] : texts(r))
+export const isVege = (r: Recipe) => !clues(r).some(DIETS[0].test)
 export function allowed(r: Recipe, p: Profile) {
   const other = p.other.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean).map((x) => "-" + slug(x) + "-")
   return (!p.minutes || num(r.minutes) <= p.minutes) &&
-    !texts(r).some((t) => p.no.some((id) => hasFood(id, t)) || p.diets.some((d) => DIETS.find((x) => x.id === d)?.test(t)) || other.some((x) => t.includes(x)))
+    !clues(r).some((t) => p.no.some((id) => hasFood(id, t)) || p.diets.some((d) => DIETS.find((x) => x.id === d)?.test(t)) || other.some((x) => t.includes(x)))
 }
 
 /* ---------- Menu ---------- */
@@ -67,7 +71,7 @@ const SHARE: Record<string, number> = { matin: 0.25, midi: 0.32, aprem: 0.13, so
 /* Une portion peut varier de la moitié au double, pas plus. */
 const K_MIN = 0.5, K_MAX = 2
 
-export const recipeOf = (id: string) => view("recipes").get(id) ?? BANK.get(id)
+export const recipeOf = (id: string) => view("recipes").get(id) ?? ideas().get(id)
 const share = (p: Profile, meal: string) => SHARE[meal] / p.meals.reduce((a, m) => a + SHARE[m], 0)
 
 /** Recettes possibles, les mieux notées d'abord. Un même plat enregistré et proposé ne compte qu'une fois. */
@@ -75,7 +79,7 @@ export function candidates(p: Profile, kind: Kind): string[] {
   const slots = p.meals.filter((m) => kindOf(m) === kind)
   if (!slots.length) return []
   const target = (p.kcal * slots.reduce((a, m) => a + share(p, m), 0)) / slots.length
-  const all = [...view("recipes"), ...[...BANK].filter(([id]) => !view("recipes").has(id))]
+  const all = [...view("recipes"), ...[...ideas()].filter(([id, r]) => r.auto && !view("recipes").has(id))]
   return all.filter(([, r]) => KIND_CATS[kind].includes(r.cat) && allowed(r, p)).map(([id, r]) => {
     const kcal = perPerson(r).kcal, t = texts(r)
     const liked = p.yes.filter((f) => t.some((x) => hasFood(f, x))).length
@@ -141,6 +145,10 @@ export function swap(p: Profile, menu: MenuMeal[], id: string): MenuMeal[] | nul
 }
 
 /* ---------- Enregistrement ---------- */
+/** Une idée telle qu'elle entre dans « Mes recettes ». */
+const plain = ({ auto, level, chef, url, ...r }: Idea): Recipe => ({ ...r, fav: false })
+/** Copie une idée dans « Mes recettes » si elle n'y est pas encore. */
+export const keep = (id: string) => view("recipes").has(id) || (ideas().has(id) && commit([["recipes", id, plain(ideas().get(id)!)]], "Ajoutée à tes recettes"))
 const slotsOf = (menu: MenuMeal[], off: number) => {
   const today = iso(dayAt(0))
   return menu.map((m) => ({ ...m, date: iso(weekDay(off, m.day)) })).filter((m) => m.date >= today).map((m) => ({ ...m, slot: m.date + "_" + m.meal }))
@@ -150,7 +158,7 @@ export const replaced = (menu: MenuMeal[], off: number) => slotsOf(menu, off).fi
 /** Une seule opération : recettes utilisées, repas de la semaine et liste de courses. Annulable d'un coup. */
 export function saveMenu(p: Profile, menu: MenuMeal[], off: number) {
   const slots = slotsOf(menu, off), plan = view("plan"), ops: Op[] = []
-  for (const id of new Set(slots.map((m) => m.id))) if (!view("recipes").has(id)) ops.push(["recipes", id, BANK.get(id)!])
+  for (const id of new Set(slots.map((m) => m.id))) if (!view("recipes").has(id)) ops.push(["recipes", id, plain(ideas().get(id)!)])
   for (const m of slots) ops.push(["plan", m.slot, { date: m.date, recipeId: m.id, name: recipeOf(m.id)!.name, servings: p.persons, portion: m.k, listed: true }])
   const base = dropLinked(slots.filter((m) => plan.get(m.slot)?.listed).map((m) => m.slot))
   const items = new Map(base.ops.map((o) => [o[1], o]))

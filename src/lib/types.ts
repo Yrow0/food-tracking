@@ -1,5 +1,7 @@
-export type Ingredient = { name: string; qty: number | null; unit: string; aisle?: string }
+export type Ingredient = { name: string; qty: number | null; unit: string; aisle?: string; section?: string }
 export type Recipe = { name: string; servings: number; minutes?: number; cat: string; fav?: boolean; ingredients: Ingredient[]; steps: string[] }
+/** Recette proposée. `auto` : le questionnaire peut la mettre dans un menu. */
+export type Idea = Recipe & { auto: boolean; level?: string; chef?: string; url?: string }
 /** `parts` : quantité apportée par chaque source (« m » = à la main, sinon un repas ou une recette). */
 export type Item = { name: string; unit: string; aisle: string; done: boolean; parts: Record<string, number | null> }
 export type Meal = { date: string; name: string; recipeId?: string; servings?: number; listed: boolean; portion?: number }

@@ -1,5 +1,5 @@
 import { Fragment, useState, type FormEvent, type ReactNode } from "react"
-import { CalendarPlusIcon, HeartIcon, PencilIcon, ShoppingBasketIcon, Trash2Icon, UtensilsIcon } from "lucide-react"
+import { CalendarPlusIcon, HeartIcon, PencilIcon, PlusIcon, ShoppingBasketIcon, Trash2Icon, UtensilsIcon } from "lucide-react"
 import { AccountSheet } from "@/components/account"
 import { FoodSheet } from "@/components/track"
 import { Pixel } from "@/components/pixel"
@@ -16,7 +16,8 @@ import { addOps, commit, dayAt, frDate, iso, itemId, MEALS, persons, scaled, set
 import type { Ingredient, Op } from "@/lib/types"
 import { openEdit, openPlan, openRecipe, openShop, openSlot, PIECE, type Sheet } from "@/lib/ui-state"
 import { logRecipe } from "@/lib/log"
-import { mealMacro } from "@/lib/menu"
+import { ideas, origin, SOURCE, useIdeas } from "@/lib/ideas"
+import { keep, mealMacro, recipeOf } from "@/lib/menu"
 import { kcalText } from "@/lib/nutrition"
 import { dishSprite, foodSprite } from "@/lib/sprites"
 import { cn } from "@/lib/utils"
@@ -39,12 +40,21 @@ const Problem = ({ children }: { children: string }) => <p role="alert" classNam
 const RedButton = (p: React.ComponentProps<typeof Button>) => <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" {...p} />
 const body = "grid gap-4"
 
+/** Les recettes de chefs annoncent chaque partie : « La sauce : … ». */
+function Step({ text, titled }: { text: string; titled: boolean }) {
+  const m = titled && text.match(/^([^:.]{3,60}) : (.+)$/s)
+  return m ? <><b className="font-semibold">{m[1]}.</b> {m[2]}</> : text
+}
 function RecipeSheet({ s, set, close }: P<"recipe">) {
-  const r = view("recipes").get(s.id)
+  useIdeas()
+  const r = recipeOf(s.id), saved = view("recipes").has(s.id), from = origin(s.id)
   if (!r) return null
+  const lines = scaled(r, s.n, undefined, s.k)
+  // Une idée utilisée rejoint « Mes recettes ».
+  const use = (f: () => void) => () => { if (keep(s.id)) f() }
   const craft = [...new Set((r.ingredients ?? []).map((i) => foodSprite(i.name)))].slice(0, 3)
   return (
-    <ResponsiveSheet title={r.name} subtitle={[r.cat, r.minutes ? num(r.minutes) + " min" : "", "environ " + kcalText(mealMacro(s.id, s.k ?? 1).kcal) + " par personne"].filter(Boolean).join(", ")} onClose={close}>
+    <ResponsiveSheet title={r.name} subtitle={[r.cat, r.minutes ? num(r.minutes) + " min" : "", from?.level?.toLowerCase(), "environ " + kcalText(mealMacro(s.id, s.k ?? 1).kcal) + " par personne"].filter(Boolean).join(", ")} onClose={close}>
       <div className={body}>
         <div aria-hidden="true" className="flex items-center gap-1.5 font-pixel text-3xl sm:gap-3">
           {craft.map((x, k) => <Fragment key={x}>{k > 0 && "+"}<span className="px bg-card p-1.5 sm:p-2.5"><Pixel name={x} size={48} /></span></Fragment>)}
@@ -52,21 +62,23 @@ function RecipeSheet({ s, set, close }: P<"recipe">) {
         </div>
         <div className="flex items-center gap-3"><Stepper value={s.n} onChange={(n) => set({ ...s, n })} /><span className="text-muted-foreground">{s.n > 1 ? "personnes" : "personne"}</span></div>
         {!!s.k && s.k !== 1 && <p className="text-muted-foreground">Quantités ajustées à ton objectif de calories.</p>}
+        {!saved && <Button className="h-13 text-[17px]" onClick={() => keep(s.id)}><PlusIcon />Ajouter à mes recettes</Button>}
         <div className="flex flex-wrap gap-2">
-          <Button className="flex-auto" onClick={() => set(openShop([{ id: s.id, n: s.n, k: s.k, key: "r-" + s.id }]))}><ShoppingBasketIcon />Ajouter aux courses</Button>
-          <Button className="flex-auto" variant="secondary" onClick={() => set(openPlan(s.id, s.n))}><CalendarPlusIcon />Planifier</Button>
-          <Button className="flex-auto" variant="secondary" onClick={() => { if (logRecipe(s.id, s.k ?? 1)) close() }}><UtensilsIcon />J’en ai mangé</Button>
+          <Button className="flex-auto" variant={saved ? "default" : "secondary"} onClick={use(() => set(openShop([{ id: s.id, n: s.n, k: s.k, key: "r-" + s.id }])))}><ShoppingBasketIcon />Ajouter aux courses</Button>
+          <Button className="flex-auto" variant="secondary" onClick={use(() => set(openPlan(s.id, s.n)))}><CalendarPlusIcon />Planifier</Button>
+          <Button className="flex-auto" variant="secondary" onClick={use(() => { if (logRecipe(s.id, s.k ?? 1)) close() })}><UtensilsIcon />J’en ai mangé</Button>
         </div>
         <h3 className="font-pixel text-3xl leading-none font-normal text-leaf">Ingrédients</h3>
-        <ul className="-mt-2">{scaled(r, s.n, undefined, s.k).map((i, k) => <li key={k} className="flex items-center gap-3 border-b-2 py-1.5"><Pixel name={foodSprite(i.name)} size={24} /><span className="min-w-0 flex-1 wrap-anywhere">{capital(i.name)}</span><b className="font-pixel text-xl font-normal whitespace-nowrap">{formatQty(i.qty, i.unit)}</b></li>)}</ul>
+        <ul className="-mt-2">{lines.map((i, k) => <Fragment key={k}>{i.section && i.section !== lines[k - 1]?.section && <li className="pt-3 font-semibold">{i.section}</li>}<li className="flex items-center gap-3 border-b-2 py-1.5"><Pixel name={foodSprite(i.name)} size={24} /><span className="min-w-0 flex-1 wrap-anywhere">{capital(i.name)}</span><b className="font-pixel text-xl font-normal whitespace-nowrap">{formatQty(i.qty, i.unit)}</b></li></Fragment>)}</ul>
         {r.steps?.length > 0 && <>
           <h3 className="font-pixel text-3xl leading-none font-normal text-leaf">Préparation</h3>
-          <ol className="-mt-1 grid list-decimal gap-2.5 pl-6 marker:font-pixel marker:text-xl marker:text-primary">{r.steps.map((x, k) => <li key={k} className="wrap-anywhere">{x}</li>)}</ol>
+          <ol className="-mt-1 grid list-decimal gap-2.5 pl-6 marker:font-pixel marker:text-xl marker:text-primary">{r.steps.map((x, k) => <li key={k} className="wrap-anywhere"><Step text={x} titled={!!from} /></li>)}</ol>
         </>}
-        <div className="flex flex-wrap gap-2">
+        {from && <p className="text-sm text-muted-foreground">D’après {from.chef ? `une recette de ${from.chef}, ` : ""}<a className="underline" href={from.url ?? SOURCE.url} target="_blank" rel="noreferrer">{SOURCE.name}</a> (<a className="underline" href={SOURCE.licenceUrl} target="_blank" rel="noreferrer">{SOURCE.licence}</a>), mise en forme pour cette application.</p>}
+        {saved && <div className="flex flex-wrap gap-2">
           <Button className="flex-auto" variant="secondary" onClick={() => commit([["recipes", s.id, { ...r, fav: !r.fav }]])}><HeartIcon className={cn(r.fav && "fill-current")} />{r.fav ? "Retirer des favoris" : "Mettre en favori"}</Button>
           <Button className="flex-auto" variant="secondary" onClick={() => set(openEdit(s.id))}><PencilIcon />Modifier</Button>
-        </div>
+        </div>}
       </div>
     </ResponsiveSheet>
   )
@@ -125,14 +137,16 @@ function SlotSheet({ s, set, close }: P<"slot">) {
     )
   const text = s.q.trim(), key = slug(text)
   const list = sortedRecipes().filter(([, x]) => !text || slug(x.name).includes(key))
+  const more = key.length < 3 ? [] : [...ideas()].filter(([id, x]) => !view("recipes").has(id) && slug(x.name).includes(key)).slice(0, 12)
   return (
     <ResponsiveSheet title="Choisir un repas" subtitle={slotName(s.slot)} onClose={close}>
       <form className={body} onSubmit={(e) => { e.preventDefault(); if (text && setMeal(s.slot, { date, name: text.slice(0, 120), listed: false }, `${label} : ${text}`)) close() }}>
         <Field id="f-q" label="Chercher une recette, ou écrire autre chose"><Input id="f-q" className="bg-card" autoComplete="off" placeholder="Restaurant, restes…" value={s.q} onChange={(e) => set({ ...s, q: e.target.value })} /></Field>
         {text && <Button variant="secondary" className="h-auto min-h-11 whitespace-normal">Noter « {text} »</Button>}
-        <ul>{list.map(([id, x]) => (
+        <ul>{[...list, ...more].map(([id, x], k) => (
           <li key={id} className="border-b">
-            <Button type="button" variant="ghost" className="h-auto min-h-13 w-full justify-between px-2 text-left font-medium whitespace-normal" onClick={() => { if (setMeal(s.slot, { date, recipeId: id, name: x.name, servings: persons(), listed: false }, `${label} : ${x.name}`)) close() }}>
+            {k === list.length && <p className="pt-3 pb-1 font-semibold">Idées</p>}
+            <Button type="button" variant="ghost" className="h-auto min-h-13 w-full justify-between px-2 text-left font-medium whitespace-normal" onClick={() => { if (keep(id) && setMeal(s.slot, { date, recipeId: id, name: x.name, servings: persons(), listed: false }, `${label} : ${x.name}`)) close() }}>
               <Pixel name={dishSprite(x.name)} size={36} /><span className="min-w-0 flex-1">{x.name}</span>{!!x.minutes && <span className="font-normal whitespace-nowrap text-muted-foreground">{num(x.minutes)} min</span>}
             </Button>
           </li>))}</ul>

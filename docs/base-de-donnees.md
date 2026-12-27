@@ -5,7 +5,7 @@ Cloud Firestore, cinq collections indépendantes. Chaque document porte `ownerId
 | Collection | Un document par | Champs |
 | --- | --- | --- |
 | `profiles` | personne | `servings`, `preferences` (réponses au questionnaire), `aisles` (rayons choisis), `onboarded` |
-| `recipes` | recette | `name`, `category`, `servings`, `minutes`, `favorite`, `ingredients[]` (`name`, `qty`, `unit`), `steps[]` |
+| `recipes` | recette | `name`, `category`, `servings`, `minutes`, `favorite`, `ingredients[]` (`name`, `qty`, `unit`, et `section` pour « Pour la sauce »), `steps[]` |
 | `meals` | repas prévu | `date` (AAAA-MM-JJ), `slot` (`matin`, `midi`, `aprem`, `soir`), `name`, `recipeId`, `servings`, `portion`, `inShoppingList` |
 | `foodLog` | aliment ou repas mangé | `date`, `slot`, `name`, `recipeId`, `planned` (vrai pour un repas prévu), `kcal`, `protein`, `carbs`, `fat` : estimations pour une personne, figées au moment où c'est noté |
 | `shoppingItems` | article de la liste | `name`, `unit`, `aisle`, `checked`, `parts` (quantité apportée par chaque repas, `m` pour un ajout à la main) |
