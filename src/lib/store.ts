@@ -1,17 +1,21 @@
-import { collection, deleteDoc, doc, documentId, getDocs, onSnapshot, query, where, writeBatch } from "firebase/firestore"
+import { deleteDoc, documentId, getDocs, onSnapshot, query, serverTimestamp, where, writeBatch, type DocumentData, type Timestamp } from "firebase/firestore"
 import { useSyncExternalStore } from "react"
 import { toast } from "sonner"
 import { db } from "./firebase"
 import { AISLES, guessAisle, num, slug } from "./food"
+import { migrate, oldRefs } from "./migrate"
+import { fromProfile, fromRow, fullId, OWNED, profileRef, ref, table, toProfile, toRow, type Owned } from "./schema"
 import type { Col, Collections, Ingredient, Item, Meal, Op, Recipe } from "./types"
 
-/* Copie des données de la personne connectée : users/{uid}/{collection}/{id}. */
+/* Copie des données de la personne connectée. */
 const COLS: Col[] = ["recipes", "items", "plan", "settings"]
 const raw = Object.fromEntries(COLS.map((c) => [c, new Map()])) as { [C in Col]: Map<string, Collections[C]> }
 /* seen : lu au moins sur l'appareil ; live : confirmé par le serveur. */
 const seen = new Set<Col>(), live = new Set<Col>()
 let uid = "", dead = "", late = false
-const col = (c: Col) => collection(db, "users", uid, c)
+const mine = (c: Owned) => query(table(c), where("ownerId", "==", uid))
+/* Date de création de chaque document, à conserver quand on le réécrit. */
+const born = new Map<string, Timestamp>()
 
 let version = 0
 const listeners = new Set<() => void>()
@@ -29,7 +33,12 @@ export const status = () =>
 async function write(ops: Op[]) {
   for (let i = 0; i < ops.length; i += 400) {
     const batch = writeBatch(db)
-    for (const [c, id, data] of ops.slice(i, i + 400)) data ? batch.set(doc(col(c), id), data) : batch.delete(doc(col(c), id))
+    for (const [c, id, data] of ops.slice(i, i + 400)) {
+      if (c === "settings") {
+        const fields = { ...toProfile(id, data), createdAt: born.get(uid) ?? serverTimestamp(), updatedAt: serverTimestamp() }
+        batch.set(profileRef(uid), fields, { mergeFields: Object.keys(fields) })
+      } else data ? batch.set(ref(uid, c, id), toRow(uid, c, id, data, born.get(ref(uid, c, id).path))) : batch.delete(ref(uid, c, id))
+    }
     await batch.commit()
   }
 }
@@ -51,28 +60,45 @@ export function commit(ops: Op[], message?: string, undo = true): boolean {
 
 /* Les repas plus anciens restent enregistrés, mais ne sont plus relus à chaque ouverture. */
 export const WEEKS_BACK = 8
-export function connect(user: string) {
+export async function connect(user: string) {
   if (uid) return
   uid = user
   const timer = setTimeout(() => { late = true; emit() }, 10000)
   addEventListener("online", emit)
   addEventListener("offline", emit)
-  for (const c of COLS) {
-    const source = c === "plan" ? query(col(c), where(documentId(), ">=", iso(weekDay(-WEEKS_BACK, 0)))) : col(c)
+  const fail = () => { clearTimeout(timer); dead = "La connexion à tes données a été coupée. Recharge la page."; emit() }
+  for (;;) {
+    try { await migrate(uid); break } catch (e) {
+      if ((e as { code?: string }).code !== "unavailable") return fail()
+      await new Promise((r) => setTimeout(r, 3000))
+    }
+  }
+  const arrived = (c: Col, fromCache: boolean) => {
+    seen.add(c)
+    if (!fromCache) live.add(c)
+    if (ready()) { clearTimeout(timer); late = false }
+    emit()
+  }
+  const keep = (key: string, d: DocumentData | undefined) => { if (d?.createdAt) born.set(key, d.createdAt) }
+  onSnapshot(profileRef(uid), { includeMetadataChanges: true }, (d) => {
+    keep(uid, d.data())
+    raw.settings = fromProfile(d.data())
+    arrived("settings", d.metadata.fromCache)
+  }, fail)
+  for (const c of OWNED) {
+    // Filtrer sur l'identifiant, qui contient la date, évite de devoir créer un index.
+    const source = c === "plan" ? query(mine(c), where(documentId(), ">=", fullId(uid, iso(weekDay(-WEEKS_BACK, 0))))) : mine(c)
     onSnapshot(source, { includeMetadataChanges: true }, (s) => {
-      ;(raw as Record<Col, Map<string, unknown>>)[c] = new Map(s.docs.map((d) => [d.id, d.data()]))
-      seen.add(c)
-      if (!s.metadata.fromCache) live.add(c)
-      if (ready()) { clearTimeout(timer); late = false }
-      emit()
-    }, () => { clearTimeout(timer); dead = "La connexion à tes données a été coupée. Recharge la page."; emit() })
+      ;(raw as Record<Col, Map<string, unknown>>)[c] = new Map(s.docs.map((d) => { keep(d.ref.path, d.data()); return fromRow(uid, c, d.id, d.data()) }))
+      arrived(c, s.metadata.fromCache)
+    }, fail)
   }
 }
 
 /* ---------- Sauvegarde et transfert ---------- */
 export async function exportAll() {
-  const out: Record<string, unknown> = { courses: 1 }
-  for (const c of COLS) out[c] = Object.fromEntries((await getDocs(col(c))).docs.map((d) => [d.id, d.data()]))
+  const out: Record<string, unknown> = { courses: 1, settings: Object.fromEntries(raw.settings) }
+  for (const c of OWNED) out[c] = Object.fromEntries((await getDocs(mine(c))).docs.map((d) => fromRow(uid, c, d.id, d.data())))
   return JSON.stringify(out, null, 1)
 }
 /** Ajoute le contenu d'une sauvegarde ; un élément du même nom est remplacé. */
@@ -88,7 +114,8 @@ export function importAll(text: string): boolean {
   return commit(ops, `Importé : ${n} ${n > 1 ? "recettes" : "recette"} et ${m} repas`)
 }
 export async function deleteAll() {
-  for (const c of COLS) await Promise.all((await getDocs(col(c))).docs.map((d) => deleteDoc(d.ref)))
+  const own = (await Promise.all(OWNED.map((c) => getDocs(mine(c))))).flatMap((s) => s.docs.map((d) => d.ref))
+  await Promise.all([...own, ...(await oldRefs(uid)), profileRef(uid)].map((r) => deleteDoc(r)))
 }
 
 /* ---------- Règles métier ---------- */

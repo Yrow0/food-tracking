@@ -27,7 +27,7 @@ export default function App({ uid }: { uid: string }) {
   const setSheet = (sheet: Sheet | null) => patch({ sheet })
 
   useEffect(() => {
-    connect(uid)
+    void connect(uid)
     const onHash = () => { setTab(current()); scrollTo(0, 0) }
     const onShow = () => { if (!document.hidden) setUi((u) => ({ ...u })) } // le jour a pu changer
     addEventListener("hashchange", onHash)
