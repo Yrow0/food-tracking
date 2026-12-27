@@ -1,0 +1,109 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark {
+  &:where([data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) { @slot; }
+  }
+}
+
+:root {
+  color-scheme: light dark;
+  --radius: 0.25rem;
+  /* Jour : l'étal du marché. Nuit : le jeu rétro. */
+  --background: light-dark(#ffe9c9, #26184f);
+  --foreground: light-dark(#143d27, #ffffff);
+  --card: light-dark(#fffaf0, #3b2873);
+  --card-foreground: var(--foreground);
+  --popover: light-dark(#fffaf0, #322163);
+  --popover-foreground: var(--foreground);
+  --primary: light-dark(#cf3518, #ff6b7f);
+  --primary-foreground: light-dark(#ffffff, #1a1033);
+  --secondary: light-dark(#ffd43b, #58429e);
+  --secondary-foreground: var(--foreground);
+  --muted: light-dark(#f5d7a4, #33225f);
+  --muted-foreground: light-dark(#3f5f48, #cfc7ea);
+  --accent: light-dark(#ffdf7a, #4d3892);
+  --accent-foreground: var(--foreground);
+  --destructive: light-dark(#a5281b, #ff9aa8);
+  --border: light-dark(#e3bf86, #5a45a0);
+  --input: light-dark(#17603a, #9b87e0);
+  --ring: light-dark(#1d4ed8, #ffe066);
+  --leaf: light-dark(#17603a, #8df0a0);
+  --taken: light-dark(#bfe3a3, #1d5a3c);
+  --sky: light-dark(#8fd0ff, #150c33);
+  --sky-ink: light-dark(#143d27, #ffe066);
+  --cloud: light-dark(#ffffff, #3b2873);
+  --hill: light-dark(#2a8a45, #1d5a3c);
+  --grass: light-dark(#5fc255, #2f8a52);
+  --d0: light-dark(#ffb59f, #7a3148);
+  --d1: light-dark(#ffd43b, #6b5418);
+  --d2: light-dark(#bfe3a3, #2a6344);
+  --d3: light-dark(#ffc4dd, #6d2f78);
+  --d4: light-dark(#a8d8ff, #2d5590);
+  --d5: light-dark(#d9c6f5, #5a3f9e);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+@theme inline {
+  --font-sans: Fredoka, "Trebuchet MS", system-ui, sans-serif;
+  --font-pixel: "Jersey 15", Fredoka, ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-leaf: var(--leaf);
+  --color-taken: var(--taken);
+  --color-sky: var(--sky);
+  --color-sky-ink: var(--sky-ink);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html, body { min-height: 100%; }
+  body { @apply bg-background text-foreground font-sans text-base antialiased; overflow-x: clip; }
+  button, [role="checkbox"], label[for] { cursor: pointer; }
+}
+
+/* Coins en escalier : --s est la taille d'un pixel. */
+@utility px {
+  --s: 4px;
+  clip-path: polygon(0 var(--s), var(--s) var(--s), var(--s) 0, calc(100% - var(--s)) 0, calc(100% - var(--s)) var(--s), 100% var(--s), 100% calc(100% - var(--s)), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--s)) 100%, var(--s) 100%, var(--s) calc(100% - var(--s)), 0 calc(100% - var(--s)));
+  &:focus-visible { box-shadow: inset 0 0 0 4px var(--ring) !important; }
+}
+/* Coins plus ronds, sur deux marches */
+@utility pxx {
+  --s: 4px; --t: 8px;
+  clip-path: polygon(0 var(--t), var(--s) var(--t), var(--s) var(--s), var(--t) var(--s), var(--t) 0, calc(100% - var(--t)) 0, calc(100% - var(--t)) var(--s), calc(100% - var(--s)) var(--s), calc(100% - var(--s)) var(--t), 100% var(--t), 100% calc(100% - var(--t)), calc(100% - var(--s)) calc(100% - var(--t)), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--t)) calc(100% - var(--s)), calc(100% - var(--t)) 100%, var(--t) 100%, var(--t) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - var(--t)), 0 calc(100% - var(--t)));
+  &:focus-visible, &:has(:focus-visible) { box-shadow: inset 0 0 0 4px var(--ring); }
+}
+@utility frame { box-shadow: inset 0 0 0 4px var(--input); }
+@utility title-pop { color: #fff; text-shadow: 3px 0 #143d27, -3px 0 #143d27, 0 3px #143d27, 0 -3px #143d27, 3px 3px #143d27, -3px 3px #143d27, 3px -3px #143d27, -3px -3px #143d27, 3px 6px #143d27, -3px 6px #143d27; }
+@utility press {
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.22);
+  &:active { box-shadow: inset 0 4px 0 rgb(0 0 0 / 0.22); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

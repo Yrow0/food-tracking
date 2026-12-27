@@ -1,0 +1,6 @@
+{
+  // Site statique : Cloudflare sert le dossier dist produit par « npm run build ».
+  "name": "food-tracking",
+  "compatibility_date": "2026-12-18",
+  "assets": { "directory": "./dist" }
+}

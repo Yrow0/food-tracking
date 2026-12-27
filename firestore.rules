@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Chaque personne ne lit et n'écrit que ses propres données. Tout le reste est refusé.
+    match /users/{uid} {
+      function mine() { return request.auth != null && request.auth.uid == uid; }
+      function named(fields) {
+        let d = request.resource.data;
+        return d.keys().hasOnly(fields) && d.name is string && d.name.size() <= 500;
+      }
+      match /recipes/{id} {
+        allow read, delete: if mine();
+        allow create, update: if mine()
+          && named(['name', 'servings', 'minutes', 'cat', 'fav', 'ingredients', 'steps'])
+          && request.resource.data.ingredients is list && request.resource.data.ingredients.size() <= 200
+          && request.resource.data.steps is list && request.resource.data.steps.size() <= 200;
+      }
+      match /items/{id} {
+        allow read, delete: if mine();
+        allow create, update: if mine()
+          && named(['name', 'unit', 'aisle', 'done', 'parts'])
+          && request.resource.data.parts is map && request.resource.data.parts.size() <= 1000;
+      }
+      match /plan/{id} {
+        allow read, delete: if mine();
+        allow create, update: if mine()
+          && named(['date', 'name', 'recipeId', 'servings', 'listed', 'portion']);
+      }
+      match /settings/{id} {
+        allow read, delete: if mine();
+        allow create, update: if mine()
+          && request.resource.data.keys().hasOnly(['servings', 'map', 'profile', 'later']);
+      }
+    }
+  }
+}
