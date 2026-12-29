@@ -105,7 +105,7 @@ export function AccountSheet({ close }: { close: () => void }) {
       <div className="grid gap-4">
         <p className="wrap-anywhere">Connecté avec <b className="font-semibold">{myEmail()}</b>. Tes recettes, tes repas et ta liste ne sont visibles qu’avec ce compte.</p>
         <Button variant="secondary" disabled={busy} onClick={save}><DownloadIcon />Télécharger mes données</Button>
-        <Button asChild variant="secondary"><label className="focus-within:shadow-[inset_0_0_0_4px_var(--ring)]"><UploadIcon />Importer un fichier<input type="file" accept=".json,application/json" className="sr-only" onChange={load} /></label></Button>
+        <Button asChild variant="secondary"><label className="focus-within:shadow-(--focus)"><UploadIcon />Importer un fichier<input type="file" accept=".json,application/json" className="sr-only" onChange={load} /></label></Button>
         <Button disabled={busy} onClick={() => run(leave)}><LogOutIcon />Me déconnecter</Button>
         <p role="alert" className="font-medium text-destructive empty:hidden">{error}</p>
         {!removing ? <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setRemoving(true)}><Trash2Icon />Supprimer mon compte</Button> : (

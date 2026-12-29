@@ -47,7 +47,7 @@ export function Recipes({ from, q, cat, onFrom, onQ, onCat, onOpen, onNew }: Pro
           {list.slice(0, mine ? undefined : shown).map(([id, r]) => (
             <li key={id} className="grid">
               <button className="group grid text-left outline-none" onClick={() => onOpen(id)}>
-                <Card className={cn("pxx min-h-29 flex-row items-center gap-3 rounded-none border-0 bg-card p-3 shadow-none group-hover:brightness-95 group-focus-visible:shadow-[inset_0_0_0_4px_var(--ring)]")}>
+                <Card className={cn("pxx min-h-29 flex-row items-center gap-3 rounded-none border-0 bg-card p-3 shadow-none group-hover:brightness-95 group-focus-visible:shadow-(--focus)")}>
                   <span className={cn("pxx grid size-20 shrink-0 place-items-center", TINTS[Math.max(0, CATS.indexOf(r.cat))])}><Pixel name={dishSprite(r.name)} size={60} /></span>
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <CardHeader className="block p-0"><CardTitle className="flex gap-2 text-lg leading-[1.15] font-semibold"><span className="min-w-0 flex-1 wrap-anywhere">{r.name}</span>{r.fav && <HeartIcon className="mt-0.5 size-5 fill-current" aria-label="Favori" />}</CardTitle></CardHeader>

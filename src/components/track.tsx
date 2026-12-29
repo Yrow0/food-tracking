@@ -85,10 +85,11 @@ export function Track({ ago, onAgo, onSlot, onFood, onQuiz }: { ago: number; onA
           {[6, 5, 4, 3, 2, 1, 0].map((i) => {
             const n = page * 7 + i, d = dayAt(-n), kcal = dayTotal(iso(d)).kcal, on = n === ago
             return (
-              <button key={n} aria-pressed={on} aria-label={`${frDate(d, { weekday: "long", day: "numeric", month: "long" })} : ${kcal ? kcalText(kcal) : "rien de noté"}`} onClick={() => onAgo(n)}
+              <button key={n} aria-pressed={on} onClick={() => onAgo(n)}
                 className={cn("px flex min-w-0 flex-col items-center gap-1 py-2 leading-none outline-none", on ? "bg-leaf text-background" : "bg-card hover:bg-accent")}>
-                <span className="text-sm">{frDate(d, { weekday: "short" }).slice(0, 3)}</span><span className="font-pixel text-2xl leading-none">{d.getDate()}</span>
-                <span className={cn("text-[12px]", !on && "text-muted-foreground")}>{kcal ? (Math.round(kcal / 10) * 10).toLocaleString("fr-FR") : "–"}</span>
+                <span className="sr-only">{`${frDate(d, { weekday: "long", day: "numeric", month: "long" })} : ${kcal ? kcalText(kcal) : "rien de noté"}`}</span>
+                <span aria-hidden="true" className="text-sm">{frDate(d, { weekday: "short" }).slice(0, 3)}</span><span aria-hidden="true" className="font-pixel text-2xl leading-none">{d.getDate()}</span>
+                <span aria-hidden="true" className={cn("text-[12px]", !on && "text-muted-foreground")}>{kcal ? (Math.round(kcal / 10) * 10).toLocaleString("fr-FR") : "–"}</span>
               </button>)
           })}
         </div>

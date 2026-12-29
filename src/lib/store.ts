@@ -42,8 +42,17 @@ async function write(ops: Op[]) {
     await batch.commit()
   }
 }
+/* Garde-fou : un défaut qui enregistrerait en boucle s'arrête ici, avant d'épuiser le quota de la base. */
+const PER_MINUTE = 150
+let recent: number[] = []
+function tooMany() {
+  const now = Date.now()
+  recent = recent.filter((t) => now - t < 60_000)
+  return recent.length >= PER_MINUTE || (recent.push(now), false)
+}
 export function commit(ops: Op[], message?: string, undo = true): boolean {
   if (!ready() || dead) { toast.error(dead || "Tes données ne sont pas encore chargées. Réessaie dans un instant."); return false }
+  if (tooMany()) { toast.error("Trop de changements d’un coup. Attends une minute, puis réessaie.", { id: "limite" }); return false }
   const back = ops.map(([c, id]) => [c, id, raw[c].get(id) ?? null] as Op)
   const clean = JSON.parse(JSON.stringify(ops)) as Op[] // Firestore refuse les champs undefined
   // Affiché tout de suite ; Firestore renvoie ensuite l'état exact, ou l'ancien en cas de refus.
@@ -67,10 +76,10 @@ export async function connect(user: string) {
   addEventListener("online", emit)
   addEventListener("offline", emit)
   const fail = () => { clearTimeout(timer); dead = "La connexion à tes données a été coupée. Recharge la page."; emit() }
-  for (;;) {
+  for (let wait = 3000; ; wait = Math.min(wait * 2, 60_000)) {
     try { await migrate(uid); break } catch (e) {
       if ((e as { code?: string }).code !== "unavailable") return fail()
-      await new Promise((r) => setTimeout(r, 3000))
+      await new Promise((r) => setTimeout(r, wait))
     }
   }
   const arrived = (c: Col, fromCache: boolean) => {

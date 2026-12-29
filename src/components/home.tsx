@@ -31,8 +31,8 @@ export function Home({ onSlot, onQuiz, onAccount, onFood }: { onFood: OnFood; on
           </>
         )}
       </section>
-      <a href="#suivi" className="pxx block bg-card p-4 outline-none hover:brightness-95 focus-visible:shadow-[inset_0_0_0_4px_var(--ring)]"><DaySummary date={iso(dayAt(0))} /></a>
-      <a href="#courses" className="pxx flex items-center gap-4 bg-taken p-4 outline-none hover:brightness-95 focus-visible:shadow-[inset_0_0_0_4px_var(--ring)]">
+      <a href="#suivi" className="pxx block bg-card p-4 outline-none hover:brightness-95 focus-visible:shadow-(--focus)"><DaySummary date={iso(dayAt(0))} /></a>
+      <a href="#courses" className="pxx flex items-center gap-4 bg-taken p-4 outline-none hover:brightness-95 focus-visible:shadow-(--focus)">
         <Pixel name="crate" size={48} />
         <span className="flex-1 leading-tight"><b className="block text-lg font-semibold">Ma liste de courses</b>{left ? `${left} ${left > 1 ? "articles" : "article"} à acheter` : items.length ? "Tout est dans le panier" : "Elle est vide"}</span>
         <ChevronRightIcon />

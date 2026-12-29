@@ -53,9 +53,10 @@ export function Week({ off, day, onDay, onOff, onSlot, onShop, onQuiz }: { off: 
         {[0, 1, 2, 3, 4, 5, 6].map((n) => {
           const d = weekDay(off, n), on = n === shown, has = MEALS.some(([m]) => view("plan").has(iso(d) + "_" + m))
           return (
-            <button key={n} aria-pressed={on} aria-label={frDate(d, { weekday: "long", day: "numeric", month: "long" })} onClick={() => onDay(n)}
+            <button key={n} aria-pressed={on} onClick={() => onDay(n)}
               className={cn("px flex min-w-0 flex-col items-center py-2 leading-none outline-none", on ? "bg-leaf text-background" : "hover:bg-accent", iso(d) === today && !on && "text-primary")}>
-              <span className="text-sm">{frDate(d, { weekday: "narrow" })}</span><span className="mt-1 font-pixel text-2xl leading-none">{d.getDate()}</span>
+              <span className="sr-only">{frDate(d, { weekday: "long", day: "numeric", month: "long" })}</span>
+              <span aria-hidden="true" className="text-sm">{frDate(d, { weekday: "narrow" })}</span><span aria-hidden="true" className="mt-1 font-pixel text-2xl leading-none">{d.getDate()}</span>
               <i className={cn("mt-1 size-1.5", has && (on ? "bg-background" : "bg-leaf"))} />
             </button>)
         })}

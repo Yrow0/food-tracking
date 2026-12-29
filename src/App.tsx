@@ -26,7 +26,19 @@ export default function App({ uid }: { uid: string }) {
   const latest = useRef(ui)
   latest.current = ui
   const patch = (p: Partial<Ui>) => setUi((u) => ({ ...u, ...p }))
-  const setSheet = (sheet: Sheet | null) => patch({ sheet })
+  const main = useRef<HTMLElement>(null), opener = useRef<Element | null>(null)
+  function setSheet(sheet: Sheet | null) {
+    if (sheet && !latest.current.sheet) opener.current = document.activeElement
+    patch({ sheet })
+  }
+  // À la fermeture d'une fenêtre, le clavier repart d'où il était.
+  const open = !!ui.sheet
+  useEffect(() => {
+    if (open || !opener.current) return
+    const from = opener.current as HTMLElement, t = setTimeout(() => (from.isConnected && from !== document.body ? from : main.current)?.focus({ preventScroll: true }), 50)
+    opener.current = null
+    return () => clearTimeout(t)
+  }, [open])
 
   useEffect(() => {
     void connect(uid)
@@ -50,6 +62,7 @@ export default function App({ uid }: { uid: string }) {
   const note = status()
   return (
     <>
+      <Button className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:h-11 focus:px-4" onClick={() => main.current?.focus()}>Aller au contenu</Button>
       <header className="bg-sky pt-[env(safe-area-inset-top,0px)] text-sky-ink">
         <Hero title="Food Tracker" small={tab !== "accueil" || !!ui.quiz} />
         <div className="lg:bg-(--nav) lg:text-white">
@@ -70,8 +83,8 @@ export default function App({ uid }: { uid: string }) {
         </div>
       </header>
       <p role="status" className="mx-auto max-w-[1000px] px-4 pt-3 font-medium text-primary empty:hidden">{note}</p>
-      {ui.quiz && <QuizFlow q={ui.quiz} set={(quiz) => patch({ quiz })} close={leaveQuiz} done={(off) => { patch({ quiz: null, off, day: null }); location.hash = "courses" }} />}
-      <main className={cn("mx-auto max-w-[1000px] px-4 pt-6 pb-36 lg:pt-8 lg:pb-14", ui.quiz && "hidden")}>
+      {ui.quiz && <main ref={main} tabIndex={-1} className="outline-none"><QuizFlow q={ui.quiz} set={(quiz) => patch({ quiz })} close={leaveQuiz} done={(off) => { patch({ quiz: null, off, day: null }); location.hash = "courses" }} /></main>}
+      <main ref={ui.quiz ? undefined : main} tabIndex={-1} className={cn("outline-none mx-auto max-w-[1000px] px-4 pt-6 pb-36 lg:pt-8 lg:pb-14", ui.quiz && "hidden")}>
         <section aria-label="Accueil" hidden={tab !== "accueil"}><Home onFood={(...a) => setSheet(openFood(...a))} onSlot={(s) => setSheet(openSlot(s))} onQuiz={startQuiz} onAccount={() => setSheet({ t: "account" })} /></section>
         <section aria-label="Liste de courses" hidden={tab !== "courses"} className="mx-auto max-w-[760px]">
           <ShoppingList text={ui.add} onText={(add) => patch({ add })} onEdit={(id) => setSheet(openItem(id))} />
